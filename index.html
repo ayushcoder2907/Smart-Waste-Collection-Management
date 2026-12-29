@@ -1,0 +1,489 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>EcoRoute — Smart Waste Collection Management</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2315803d'/%3E%3Cpath d='M9 22l3-7 3 7M17 22h6M16 9v6' stroke='%23fff' stroke-width='2.4' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="styles.css?v=2" />
+</head>
+<body>
+  <!-- Auth / Login Page -->
+  <section id="authView" class="auth-view" aria-label="Sign in to EcoRoute">
+    <div class="auth-shell">
+      <div class="auth-brand-panel">
+        <div class="auth-brand-top">
+          <div class="brand-logo" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M7 19H4.815a1.83 1.83 0 0 1-1.57-.881 1.785 1.785 0 0 1-.004-1.784L7.196 9.5" />
+              <path d="M11 19h8.2a1.8 1.8 0 0 0 1.55-.89 1.79 1.79 0 0 0-.02-1.79L17 9.5" />
+              <path d="m14.5 4.5-2.5 4-2.5-4" />
+              <path d="M12 8.5V3" />
+              <path d="m9 19 3-3 3 3" />
+            </svg>
+          </div>
+          <div>
+            <span class="brand-name">EcoRoute</span>
+            <span class="auth-brand-sub">Smart Waste Collection</span>
+          </div>
+        </div>
+
+        <div class="auth-hero">
+          <h1>Cleaner streets, smarter routes.</h1>
+          <p>Sign in to monitor ultrasonic bin sensors, dispatch pickup crews, and resolve overflow reports across every city zone.</p>
+        </div>
+
+        <ul class="auth-features">
+          <li>Real-time fill levels &amp; zone map</li>
+          <li>Automated priority pickup dispatch</li>
+          <li>Daily route &amp; driver scheduling</li>
+          <li>Issue reporting &amp; local tracking</li>
+        </ul>
+
+        <p class="auth-footnote">Demo frontend &bull; Accounts are stored locally in your browser.</p>
+      </div>
+
+      <div class="auth-form-panel">
+        <div class="auth-card">
+          <div class="auth-switch" role="tablist" aria-label="Authentication mode">
+            <button id="loginTabBtn" class="auth-switch-btn active" type="button" role="tab" aria-selected="true">Sign In</button>
+            <button id="signupTabBtn" class="auth-switch-btn" type="button" role="tab" aria-selected="false">Create Account</button>
+          </div>
+
+          <div id="authError" class="auth-error hidden" role="alert"></div>
+
+          <!-- Login Form -->
+          <form id="loginForm" class="form auth-form" novalidate>
+            <div>
+              <h2 class="auth-title">Welcome back</h2>
+              <p class="muted small">Enter your credentials to access the dashboard.</p>
+            </div>
+
+            <label class="field">
+              <span>Email Address</span>
+              <input id="loginEmail" class="input" type="email" autocomplete="username" placeholder="admin@ecoroute.city" required />
+            </label>
+
+            <label class="field">
+              <span>Password</span>
+              <div class="password-wrap">
+                <input id="loginPassword" class="input" type="password" autocomplete="current-password" placeholder="Enter your password" required />
+                <button type="button" class="toggle-password" data-target="loginPassword" aria-label="Show password">Show</button>
+              </div>
+            </label>
+
+            <div class="auth-row">
+              <label class="checkbox-label">
+                <input id="rememberMe" type="checkbox" checked />
+                <span>Remember me</span>
+              </label>
+              <button id="fillDemoAdmin" class="link-btn" type="button">Use demo login</button>
+            </div>
+
+            <button type="submit" class="btn btn-primary btn-block">Sign In</button>
+
+            <div class="demo-creds">
+              <strong>Demo accounts</strong>
+              <div class="demo-cred-list">
+                <button type="button" class="demo-cred-btn" data-demo-email="admin@ecoroute.city" data-demo-pass="admin123">
+                  <span>Admin</span>
+                  <code>admin@ecoroute.city</code>
+                </button>
+                <button type="button" class="demo-cred-btn" data-demo-email="driver@ecoroute.city" data-demo-pass="driver123">
+                  <span>Operator</span>
+                  <code>driver@ecoroute.city</code>
+                </button>
+              </div>
+            </div>
+          </form>
+
+          <!-- Signup Form -->
+          <form id="signupForm" class="form auth-form hidden" novalidate>
+            <div>
+              <h2 class="auth-title">Create your account</h2>
+              <p class="muted small">Register to manage bins and submit collection updates.</p>
+            </div>
+
+            <label class="field">
+              <span>Full Name</span>
+              <input id="signupName" class="input" type="text" autocomplete="name" placeholder="e.g. Ayush Verma" required />
+            </label>
+
+            <label class="field">
+              <span>Email Address</span>
+              <input id="signupEmail" class="input" type="email" autocomplete="email" placeholder="you@ecoroute.city" required />
+            </label>
+
+            <div class="form-row">
+              <label class="field">
+                <span>Role</span>
+                <select id="signupRole" class="select">
+                  <option value="Operator">Operator</option>
+                  <option value="Admin">Admin</option>
+                  <option value="Resident">Resident</option>
+                </select>
+              </label>
+              <label class="field">
+                <span>Password</span>
+                <div class="password-wrap">
+                  <input id="signupPassword" class="input" type="password" autocomplete="new-password" minlength="6" placeholder="Min. 6 chars" required />
+                  <button type="button" class="toggle-password" data-target="signupPassword" aria-label="Show password">Show</button>
+                </div>
+              </label>
+            </div>
+
+            <button type="submit" class="btn btn-primary btn-block">Create Account</button>
+          </form>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div id="appShell" class="app-shell hidden">
+    <!-- Top Header / Navigation -->
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-logo" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M7 19H4.815a1.83 1.83 0 0 1-1.57-.881 1.785 1.785 0 0 1-.004-1.784L7.196 9.5" />
+            <path d="M11 19h8.2a1.8 1.8 0 0 0 1.55-.89 1.79 1.79 0 0 0-.02-1.79L17 9.5" />
+            <path d="m14.5 4.5-2.5 4-2.5-4" />
+            <path d="M12 8.5V3" />
+            <path d="m9 19 3-3 3 3" />
+          </svg>
+        </div>
+        <div>
+          <span class="brand-name">EcoRoute</span>
+          <span class="brand-subtitle">Smart Waste Collection</span>
+        </div>
+      </div>
+
+      <nav class="nav-tabs" aria-label="Primary navigation">
+        <button class="nav-btn active" data-tab="overview" type="button">Overview</button>
+        <button class="nav-btn" data-tab="bins" type="button">Smart Bins</button>
+        <button class="nav-btn" data-tab="schedule" type="button">Schedule</button>
+        <button class="nav-btn" data-tab="report" type="button">Report Issue</button>
+      </nav>
+
+      <div class="topbar-actions">
+        <button id="simulateBtn" class="btn btn-outline" type="button" title="Simulate a sensor fill update">
+          <span class="live-dot" aria-hidden="true"></span>
+          Simulate Ping
+        </button>
+        <button id="openAddBinBtn" class="btn btn-primary" type="button">+ Add Bin</button>
+        <div class="user-menu" aria-label="Signed in user">
+          <div id="userAvatar" class="user-avatar" aria-hidden="true">A</div>
+          <div class="user-info">
+            <span id="userNameLabel" class="user-name">Admin</span>
+            <span id="userRoleLabel" class="user-role">Admin</span>
+          </div>
+          <button id="logoutBtn" class="btn btn-ghost btn-sm" type="button">Logout</button>
+        </div>
+      </div>
+    </header>
+
+    <main class="container">
+      <!-- OVERVIEW TAB -->
+      <section id="tab-overview" class="tab-panel active">
+        <div class="page-head">
+          <div>
+            <h1>City Waste Overview</h1>
+            <p class="muted">Real-time fill monitoring, zone coverage, and daily pickup efficiency.</p>
+          </div>
+          <div class="head-meta">
+            <span id="lastUpdatedLabel" class="chip">Updated just now</span>
+            <button id="resetDataBtn" class="btn btn-ghost" type="button">Reset Demo</button>
+          </div>
+        </div>
+
+        <!-- KPI Grid -->
+        <div class="kpi-grid">
+          <article class="card kpi-card">
+            <span class="kpi-label">Total Smart Bins</span>
+            <strong id="kpiTotalBins" class="kpi-value">0</strong>
+            <span id="kpiZonesCount" class="kpi-hint">Across 4 zones</span>
+          </article>
+          <article class="card kpi-card kpi-alert">
+            <span class="kpi-label">Needs Pickup (&ge;80%)</span>
+            <strong id="kpiCriticalBins" class="kpi-value">0</strong>
+            <span class="kpi-hint">Priority dispatch recommended</span>
+          </article>
+          <article class="card kpi-card">
+            <span class="kpi-label">Collected Today</span>
+            <strong id="kpiCollectedToday" class="kpi-value">0</strong>
+            <span class="kpi-hint">Routes &amp; manual pickups</span>
+          </article>
+          <article class="card kpi-card">
+            <span class="kpi-label">Avg. Fill Level</span>
+            <strong id="kpiAvgFill" class="kpi-value">0%</strong>
+            <span class="kpi-hint">City-wide sensor average</span>
+          </article>
+        </div>
+
+        <!-- Map + Zone Chart -->
+        <div class="overview-grid">
+          <article class="card panel">
+            <div class="panel-header">
+              <div>
+                <h2>Zone Bin Map</h2>
+                <p class="muted small">Click any sensor pin to inspect or mark collected.</p>
+              </div>
+              <div class="legend">
+                <span><i class="dot dot-normal"></i> Normal</span>
+                <span><i class="dot dot-warning"></i> Warning</span>
+                <span><i class="dot dot-critical"></i> Critical</span>
+              </div>
+            </div>
+            <div class="map-wrap">
+              <svg id="zoneMap" viewBox="0 0 640 340" role="img" aria-label="Interactive schematic map of smart bins across city zones"></svg>
+              <div id="mapInspector" class="map-inspector hidden"></div>
+            </div>
+          </article>
+
+          <article class="card panel">
+            <div class="panel-header">
+              <div>
+                <h2>Average Fill by Zone</h2>
+                <p class="muted small">Helps prioritize collection trucks.</p>
+              </div>
+            </div>
+            <div id="zoneChart" class="zone-chart"></div>
+            <div class="waste-breakdown">
+              <h3>Bins by Waste Type</h3>
+              <div id="typeBreakdown" class="type-pills"></div>
+            </div>
+          </article>
+        </div>
+
+        <!-- Urgent Bins Quick List -->
+        <article class="card panel mt-20">
+          <div class="panel-header">
+            <div>
+              <h2>Priority Pickups</h2>
+              <p class="muted small">Bins currently at 70% capacity or higher.</p>
+            </div>
+            <button class="btn btn-outline btn-sm" data-goto="bins" type="button">View All Bins</button>
+          </div>
+          <div id="priorityList" class="priority-grid"></div>
+        </article>
+      </section>
+
+      <!-- SMART BINS TAB -->
+      <section id="tab-bins" class="tab-panel">
+        <div class="page-head">
+          <div>
+            <h1>Smart Bins Directory</h1>
+            <p class="muted">Filter sensors by status, zone, or waste stream.</p>
+          </div>
+          <button id="collectAllCriticalBtn" class="btn btn-primary" type="button">Collect All Critical (&ge;80%)</button>
+        </div>
+
+        <div class="card toolbar">
+          <input id="binSearch" type="search" class="input" placeholder="Search by Bin ID or street location..." />
+          <select id="zoneFilter" class="select" aria-label="Filter by zone">
+            <option value="all">All Zones</option>
+            <option value="North">North Zone</option>
+            <option value="Central">Central Zone</option>
+            <option value="East">East Zone</option>
+            <option value="South">South Zone</option>
+          </select>
+          <select id="typeFilter" class="select" aria-label="Filter by waste type">
+            <option value="all">All Waste Types</option>
+            <option value="General">General</option>
+            <option value="Recyclable">Recyclable</option>
+            <option value="Organic">Organic</option>
+            <option value="E-Waste">E-Waste</option>
+          </select>
+          <div class="filter-pills" role="group" aria-label="Filter by fill status">
+            <button class="pill active" data-status="all" type="button">All</button>
+            <button class="pill" data-status="critical" type="button">Critical</button>
+            <button class="pill" data-status="warning" type="button">Warning</button>
+            <button class="pill" data-status="normal" type="button">Normal</button>
+          </div>
+        </div>
+
+        <div id="binsGrid" class="bins-grid"></div>
+      </section>
+
+      <!-- SCHEDULE TAB -->
+      <section id="tab-schedule" class="tab-panel">
+        <div class="page-head">
+          <div>
+            <h1>Collection Schedule</h1>
+            <p class="muted">Daily truck routes and live dispatch progress.</p>
+          </div>
+          <div class="filter-pills" role="group" aria-label="Filter routes">
+            <button class="pill route-pill active" data-route-status="all" type="button">All Routes</button>
+            <button class="pill route-pill" data-route-status="Scheduled" type="button">Scheduled</button>
+            <button class="pill route-pill" data-route-status="In Progress" type="button">In Progress</button>
+            <button class="pill route-pill" data-route-status="Completed" type="button">Completed</button>
+          </div>
+        </div>
+
+        <article class="card table-card">
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Route ID</th>
+                  <th>Zone</th>
+                  <th>Vehicle</th>
+                  <th>Driver</th>
+                  <th>Time Window</th>
+                  <th>Bins</th>
+                  <th>Status</th>
+                  <th>Action</th>
+                </tr>
+              </thead>
+              <tbody id="scheduleBody"></tbody>
+            </table>
+          </div>
+        </article>
+      </section>
+
+      <!-- REPORT ISSUE TAB -->
+      <section id="tab-report" class="tab-panel">
+        <div class="page-head">
+          <div>
+            <h1>Request Pickup / Report Issue</h1>
+            <p class="muted">Submit an overflowing bin, damaged lid, or missed collection.</p>
+          </div>
+        </div>
+
+        <div class="report-grid">
+          <article class="card panel">
+            <h2>New Service Request</h2>
+            <form id="reportForm" class="form">
+              <div class="form-row">
+                <label class="field">
+                  <span>Your Name</span>
+                  <input id="reqName" class="input" type="text" required placeholder="e.g. Priya Sharma" />
+                </label>
+                <label class="field">
+                  <span>Phone or Email</span>
+                  <input id="reqContact" class="input" type="text" required placeholder="e.g. priya@example.com" />
+                </label>
+              </div>
+
+              <div class="form-row">
+                <label class="field">
+                  <span>Zone</span>
+                  <select id="reqZone" class="select">
+                    <option value="North">North Zone</option>
+                    <option value="Central">Central Zone</option>
+                    <option value="East">East Zone</option>
+                    <option value="South">South Zone</option>
+                  </select>
+                </label>
+                <label class="field">
+                  <span>Bin ID (optional)</span>
+                  <input id="reqBinId" class="input" type="text" list="binIdSuggestions" placeholder="e.g. BIN-101" />
+                  <datalist id="binIdSuggestions"></datalist>
+                </label>
+              </div>
+
+              <div class="form-row">
+                <label class="field">
+                  <span>Issue Type</span>
+                  <select id="reqIssue" class="select">
+                    <option value="Overflowing Bin">Overflowing Bin</option>
+                    <option value="Missed Pickup">Missed Pickup</option>
+                    <option value="Damaged Sensor / Lid">Damaged Sensor / Lid</option>
+                    <option value="Illegal Dumping">Illegal Dumping</option>
+                  </select>
+                </label>
+                <label class="field">
+                  <span>Priority</span>
+                  <select id="reqPriority" class="select">
+                    <option value="Normal">Normal</option>
+                    <option value="High">High</option>
+                    <option value="Urgent">Urgent</option>
+                  </select>
+                </label>
+              </div>
+
+              <label class="field">
+                <span>Location / Notes</span>
+                <textarea id="reqNotes" class="input textarea" rows="3" required placeholder="Describe landmark or exact pickup instructions..."></textarea>
+              </label>
+
+              <button type="submit" class="btn btn-primary">Submit Request</button>
+            </form>
+          </article>
+
+          <article class="card panel">
+            <div class="panel-header">
+              <div>
+                <h2>Recent Requests</h2>
+                <p class="muted small">Saved locally in your browser.</p>
+              </div>
+              <span id="requestCount" class="chip">0</span>
+            </div>
+            <div id="requestsList" class="requests-list"></div>
+          </article>
+        </div>
+      </section>
+    </main>
+
+    <footer class="footer">
+      <div class="container footer-inner">
+        <span>EcoRoute &copy; 2026 Smart Waste Collection Management</span>
+        <span class="muted">Demo frontend &bull; All data persists in browser localStorage</span>
+      </div>
+    </footer>
+  </div>
+
+  <!-- Add Smart Bin Modal -->
+  <div id="addBinModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="addBinTitle">
+    <div class="modal-backdrop" data-close-modal="true"></div>
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="addBinTitle">Add Smart Bin</h2>
+        <button class="icon-btn" data-close-modal="true" type="button" aria-label="Close modal">&times;</button>
+      </div>
+      <form id="addBinForm" class="form">
+        <div class="form-row">
+          <label class="field">
+            <span>Location Name</span>
+            <input id="newBinLocation" class="input" type="text" required placeholder="e.g. Oak Park Gate 2" />
+          </label>
+          <label class="field">
+            <span>Zone</span>
+            <select id="newBinZone" class="select">
+              <option value="North">North</option>
+              <option value="Central">Central</option>
+              <option value="East">East</option>
+              <option value="South">South</option>
+            </select>
+          </label>
+        </div>
+        <div class="form-row">
+          <label class="field">
+            <span>Waste Type</span>
+            <select id="newBinType" class="select">
+              <option value="General">General</option>
+              <option value="Recyclable">Recyclable</option>
+              <option value="Organic">Organic</option>
+              <option value="E-Waste">E-Waste</option>
+            </select>
+          </label>
+          <label class="field">
+            <span>Initial Fill (%)</span>
+            <input id="newBinFill" class="input" type="number" min="0" max="100" value="35" required />
+          </label>
+        </div>
+        <div class="modal-actions">
+          <button class="btn btn-outline" data-close-modal="true" type="button">Cancel</button>
+          <button class="btn btn-primary" type="submit">Add Sensor Bin</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+  <script src="app.js?v=2"></script>
+</body>
+</html>
+
