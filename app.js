@@ -1,6 +1,7 @@
 const STORAGE_KEY = "ecoroute_smart_waste_v1";
 const USERS_KEY = "ecoroute_users_v1";
 const SESSION_KEY = "ecoroute_session_v1";
+const ALERT_THRESHOLD = 90;
 
 const DEFAULT_USERS = [
   { name: "City Admin", email: "admin@ecoroute.city", password: "admin123", role: "Admin" },
@@ -43,6 +44,10 @@ const DEFAULT_DATA = {
       notes: "Bin outside building C is completely full after the morning rush.",
       time: "Today, 9:05 AM"
     }
+  ],
+  alertLog: [
+    { id: "ALT-1", binId: "BIN-107", location: "Harbor Tech Campus", fill: 95, time: "Today, 9:02 AM" },
+    { id: "ALT-2", binId: "BIN-101", location: "Greenwood Ave & 4th", fill: 92, time: "Today, 8:48 AM" }
   ]
 };
 
@@ -52,6 +57,7 @@ function loadState() {
     if (!raw) return structuredClone(DEFAULT_DATA);
     const parsed = JSON.parse(raw);
     if (!parsed || !Array.isArray(parsed.bins)) return structuredClone(DEFAULT_DATA);
+    if (!Array.isArray(parsed.alertLog)) parsed.alertLog = [];
     return parsed;
   } catch {
     return structuredClone(DEFAULT_DATA);
@@ -63,6 +69,7 @@ let activeStatusFilter = "all";
 let activeRouteFilter = "all";
 let selectedPinId = null;
 let toastTimer = null;
+let alertBannerDismissed = false;
 
 function saveState() {
   localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
@@ -86,12 +93,91 @@ function getStatusColor(status) {
   return "#15803d";
 }
 
-function showToast(message) {
+function showToast(message, isAlert = false) {
   const toast = document.getElementById("toast");
   toast.textContent = message;
+  toast.classList.toggle("toast-alert", isAlert);
   toast.classList.remove("hidden");
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => toast.classList.add("hidden"), 2800);
+  toastTimer = setTimeout(() => toast.classList.add("hidden"), isAlert ? 4200 : 2800);
+}
+
+function playAlertChime() {
+  try {
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (!AudioCtx) return;
+    const ctx = new AudioCtx();
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = "sine";
+    osc.frequency.setValueAtTime(760, ctx.currentTime);
+    osc.frequency.setValueAtTime(980, ctx.currentTime + 0.12);
+    gain.gain.setValueAtTime(0.06, ctx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.35);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start();
+    osc.stop(ctx.currentTime + 0.36);
+  } catch {
+    // Ignore audio errors if blocked by browser autoplay policy
+  }
+}
+
+function sendBrowserNotification(title, body) {
+  if (!("Notification" in window) || Notification.permission !== "granted") return;
+  try {
+    new Notification(title, { body });
+  } catch {
+    // Ignore notification errors in restricted contexts
+  }
+}
+
+function getAlertBins() {
+  return [...state.bins]
+    .filter((b) => b.fill >= ALERT_THRESHOLD)
+    .sort((a, b) => b.fill - a.fill);
+}
+
+function recordAlertForBin(bin) {
+  const entry = {
+    id: `ALT-${Date.now().toString(36).slice(-4).toUpperCase()}-${Math.floor(Math.random() * 90 + 10)}`,
+    binId: bin.id,
+    location: bin.location,
+    fill: bin.fill,
+    time: `Today, ${formatNow()}`
+  };
+  state.alertLog.unshift(entry);
+  state.alertLog = state.alertLog.slice(0, 20);
+  alertBannerDismissed = false;
+}
+
+function handleCrossedAlerts(newlyAlerted) {
+  if (!newlyAlerted.length) return false;
+  newlyAlerted.forEach(recordAlertForBin);
+  const summary =
+    newlyAlerted.length === 1
+      ? `ALERT: ${newlyAlerted[0].id} (${newlyAlerted[0].location}) reached ${newlyAlerted[0].fill}%!`
+      : `ALERT: ${newlyAlerted.length} bins reached ${ALERT_THRESHOLD}%+ (${newlyAlerted.map((b) => `${b.id} ${b.fill}%`).join(", ")})`;
+  showToast(summary, true);
+  playAlertChime();
+  sendBrowserNotification("EcoRoute 90% Fill Alert", summary);
+  return true;
+}
+
+function collectBinsOverThreshold(threshold) {
+  const targets = state.bins.filter((b) => b.fill >= threshold);
+  if (!targets.length) {
+    showToast(`No bins at ${threshold}% or higher right now.`);
+    return;
+  }
+  targets.forEach((bin) => {
+    bin.fill = Math.floor(Math.random() * 6) + 2;
+    bin.lastEmptied = `Today, ${formatNow()}`;
+  });
+  state.collectedToday += targets.length;
+  saveState();
+  renderAll();
+  showToast(`Collected ${targets.length} bins (${threshold}%+).`);
 }
 
 function formatNow() {
@@ -124,6 +210,89 @@ function markBinCollected(binId) {
   saveState();
   renderAll();
   showToast(`${bin.id} marked collected and reset to ${bin.fill}%.`);
+}
+
+function renderAlerts() {
+  const alertBins = getAlertBins();
+  const badge = document.getElementById("alertBadge");
+  const bellBtn = document.getElementById("alertBellBtn");
+  const banner = document.getElementById("alertBanner");
+  const bannerTitle = document.getElementById("alertBannerTitle");
+  const bannerText = document.getElementById("alertBannerText");
+  const popoverSub = document.getElementById("popoverSubtitle");
+  const activeList = document.getElementById("activeAlertsList");
+  const logList = document.getElementById("alertLogList");
+  const notifyBtn = document.getElementById("enableNotifyBtn");
+
+  if (!badge || !banner) return;
+
+  badge.textContent = alertBins.length;
+  badge.classList.toggle("hidden", alertBins.length === 0);
+  bellBtn.classList.toggle("has-alerts", alertBins.length > 0);
+  popoverSub.textContent = `${alertBins.length} active`;
+
+  if (!alertBins.length || alertBannerDismissed) {
+    banner.classList.add("hidden");
+  } else {
+    banner.classList.remove("hidden");
+    bannerTitle.textContent =
+      alertBins.length === 1
+        ? `Overflow Alert: 1 bin reached ${ALERT_THRESHOLD}%+ capacity`
+        : `Overflow Alert: ${alertBins.length} bins reached ${ALERT_THRESHOLD}%+ capacity`;
+    bannerText.textContent = alertBins
+      .map((b) => `${b.id} (${b.location} — ${b.fill}%)`)
+      .join(" • ");
+  }
+
+  if (!alertBins.length) {
+    activeList.innerHTML = `<div class="alert-empty">No bins are at ${ALERT_THRESHOLD}% or higher.</div>`;
+  } else {
+    activeList.innerHTML = alertBins
+      .map(
+        (b) => `
+        <div class="alert-item">
+          <div>
+            <strong>${escapeHtml(b.id)} &bull; ${b.fill}%</strong>
+            <span class="muted small">${escapeHtml(b.location)} (${escapeHtml(b.zone)})</span>
+          </div>
+          <button type="button" class="btn btn-danger btn-sm" data-alert-collect="${b.id}">Collect</button>
+        </div>
+      `
+      )
+      .join("");
+    activeList.querySelectorAll("[data-alert-collect]").forEach((btn) => {
+      btn.addEventListener("click", () => markBinCollected(btn.dataset.alertCollect));
+    });
+  }
+
+  if (!state.alertLog.length) {
+    logList.innerHTML = `<div class="alert-empty">No alert history recorded yet.</div>`;
+  } else {
+    logList.innerHTML = state.alertLog
+      .map(
+        (entry) => `
+        <div class="alert-log-item">
+          <strong>${escapeHtml(entry.binId)} hit ${entry.fill}%</strong> &mdash; ${escapeHtml(entry.location)}
+          <div class="muted small">${escapeHtml(entry.time)}</div>
+        </div>
+      `
+      )
+      .join("");
+  }
+
+  if (!("Notification" in window)) {
+    notifyBtn.textContent = "Unsupported";
+    notifyBtn.disabled = true;
+  } else if (Notification.permission === "granted") {
+    notifyBtn.textContent = "Alerts On";
+    notifyBtn.disabled = true;
+  } else if (Notification.permission === "denied") {
+    notifyBtn.textContent = "Blocked";
+    notifyBtn.disabled = true;
+  } else {
+    notifyBtn.textContent = "Browser Alerts";
+    notifyBtn.disabled = false;
+  }
 }
 
 function renderKPIs() {
@@ -170,8 +339,10 @@ function renderZoneMap() {
       const status = getStatus(bin.fill);
       const color = getStatusColor(status);
       const isSelected = selectedPinId === bin.id;
+      const isAlert90 = bin.fill >= ALERT_THRESHOLD;
       return `
         <g class="map-pin" data-bin-id="${bin.id}" transform="translate(${bin.x}, ${bin.y})">
+          ${isAlert90 ? `<circle class="map-alert-ring" r="12" fill="none" stroke="${color}" stroke-width="2.5" />` : ""}
           ${isSelected ? `<circle r="19" fill="${color}" opacity="0.22" />` : ""}
           <circle r="12" fill="${color}" stroke="#ffffff" stroke-width="2.5" />
           <text y="3.5" text-anchor="middle" fill="#fff" font-size="9" font-weight="700">${bin.fill}</text>
@@ -257,14 +428,15 @@ function renderZoneChart() {
 function createBinCard(bin) {
   const status = getStatus(bin.fill);
   const color = getStatusColor(status);
+  const isAlert90 = bin.fill >= ALERT_THRESHOLD;
   return `
-    <article class="card bin-card">
+    <article class="card bin-card${isAlert90 ? " is-alert90" : ""}">
       <div class="bin-head">
         <div>
           <span class="bin-id">${escapeHtml(bin.id)}</span>
           <div class="bin-location">${escapeHtml(bin.location)}</div>
         </div>
-        <span class="tag tag-${status}">${getStatusLabel(bin.fill)}</span>
+        <span class="tag ${isAlert90 ? "tag-alert90" : `tag-${status}`}">${isAlert90 ? "ALERT ≥90%" : getStatusLabel(bin.fill)}</span>
       </div>
       <div class="bin-meta">
         <span class="tag tag-neutral">${escapeHtml(bin.zone)} Zone</span>
@@ -317,7 +489,8 @@ function renderBinsDirectory() {
     .filter((b) => {
       if (zone !== "all" && b.zone !== zone) return false;
       if (type !== "all" && b.type !== type) return false;
-      if (activeStatusFilter !== "all" && getStatus(b.fill) !== activeStatusFilter) return false;
+      if (activeStatusFilter === "alert90" && b.fill < ALERT_THRESHOLD) return false;
+      if (activeStatusFilter !== "all" && activeStatusFilter !== "alert90" && getStatus(b.fill) !== activeStatusFilter) return false;
       if (search && !`${b.id} ${b.location} ${b.zone}`.toLowerCase().includes(search)) return false;
       return true;
     })
@@ -438,6 +611,7 @@ function renderRequests() {
 
 function renderAll() {
   renderKPIs();
+  renderAlerts();
   renderZoneMap();
   renderZoneChart();
   renderPriorityList();
@@ -457,19 +631,71 @@ function initEvents() {
 
   // Simulate sensor ping
   document.getElementById("simulateBtn").addEventListener("click", () => {
+    const newlyAlerted = [];
     state.bins.forEach((bin) => {
+      const prev = bin.fill;
       const delta = Math.floor(Math.random() * 14) - 2;
       bin.fill = Math.max(0, Math.min(100, bin.fill + delta));
+      if (prev < ALERT_THRESHOLD && bin.fill >= ALERT_THRESHOLD) {
+        newlyAlerted.push(bin);
+      }
     });
+    const alerted = handleCrossedAlerts(newlyAlerted);
     saveState();
     renderAll();
-    showToast("Sensor ping received — bin fill levels updated.");
+    if (!alerted) {
+      showToast("Sensor ping received — bin fill levels updated.");
+    }
+  });
+
+  // Alert bell popover & banner controls
+  const alertBellBtn = document.getElementById("alertBellBtn");
+  const alertPopover = document.getElementById("alertPopover");
+  const togglePopover = (open) => {
+    const shouldOpen = open !== undefined ? open : alertPopover.classList.contains("hidden");
+    alertPopover.classList.toggle("hidden", !shouldOpen);
+    alertBellBtn.setAttribute("aria-expanded", String(shouldOpen));
+  };
+
+  alertBellBtn.addEventListener("click", (e) => {
+    e.stopPropagation();
+    togglePopover();
+  });
+  document.addEventListener("click", (e) => {
+    if (!alertPopover.classList.contains("hidden") && !alertPopover.contains(e.target) && !alertBellBtn.contains(e.target)) {
+      togglePopover(false);
+    }
+  });
+  document.getElementById("bannerViewBtn").addEventListener("click", (e) => {
+    e.stopPropagation();
+    togglePopover(true);
+  });
+  document.getElementById("bannerCollectBtn").addEventListener("click", () => {
+    collectBinsOverThreshold(ALERT_THRESHOLD);
+  });
+  document.getElementById("bannerDismissBtn").addEventListener("click", () => {
+    alertBannerDismissed = true;
+    renderAlerts();
+  });
+  document.getElementById("clearAlertLogBtn").addEventListener("click", () => {
+    state.alertLog = [];
+    saveState();
+    renderAlerts();
+  });
+  document.getElementById("enableNotifyBtn").addEventListener("click", async () => {
+    if (!("Notification" in window)) return;
+    const perm = await Notification.requestPermission();
+    if (perm === "granted") {
+      showToast("Browser notifications enabled for 90%+ alerts.");
+    }
+    renderAlerts();
   });
 
   // Reset demo data
   document.getElementById("resetDataBtn").addEventListener("click", () => {
     state = structuredClone(DEFAULT_DATA);
     selectedPinId = null;
+    alertBannerDismissed = false;
     saveState();
     renderAll();
     showToast("Demo data restored.");
@@ -500,19 +726,7 @@ function initEvents() {
 
   // Collect all critical
   document.getElementById("collectAllCriticalBtn").addEventListener("click", () => {
-    const criticalBins = state.bins.filter((b) => b.fill >= 80);
-    if (!criticalBins.length) {
-      showToast("No critical bins right now.");
-      return;
-    }
-    criticalBins.forEach((bin) => {
-      bin.fill = Math.floor(Math.random() * 6) + 2;
-      bin.lastEmptied = `Today, ${formatNow()}`;
-    });
-    state.collectedToday += criticalBins.length;
-    saveState();
-    renderAll();
-    showToast(`Collected ${criticalBins.length} critical bins.`);
+    collectBinsOverThreshold(80);
   });
 
   // Report form
@@ -534,16 +748,26 @@ function initEvents() {
     };
 
     // If user reports overflowing existing bin, bump its level so it reflects in overview
+    const newlyAlerted = [];
     if (binId && issue === "Overflowing Bin") {
       const target = state.bins.find((b) => b.id === binId);
-      if (target) target.fill = Math.max(target.fill, 92);
+      if (target) {
+        const prev = target.fill;
+        target.fill = Math.max(target.fill, 92);
+        if (prev < ALERT_THRESHOLD && target.fill >= ALERT_THRESHOLD) {
+          newlyAlerted.push(target);
+        }
+      }
     }
 
     state.requests.unshift(newReq);
+    const alerted = handleCrossedAlerts(newlyAlerted);
     saveState();
     e.target.reset();
     renderAll();
-    showToast(`Request ${newReq.id} submitted.`);
+    if (!alerted) {
+      showToast(`Request ${newReq.id} submitted.`);
+    }
   });
 
   // Add Bin Modal
@@ -557,6 +781,7 @@ function initEvents() {
   });
   document.addEventListener("keydown", (e) => {
     if (e.key === "Escape") {
+      if (!alertPopover.classList.contains("hidden")) togglePopover(false);
       if (!modal.classList.contains("hidden")) closeModal();
       if (selectedPinId) {
         selectedPinId = null;
@@ -587,12 +812,15 @@ function initEvents() {
       y: Math.round(zoneCoords[zone].y)
     };
     state.bins.push(newBin);
+    const alerted = newBin.fill >= ALERT_THRESHOLD ? handleCrossedAlerts([newBin]) : false;
     saveState();
     e.target.reset();
     document.getElementById("newBinFill").value = 35;
     closeModal();
     renderAll();
-    showToast(`${newBin.id} added in ${zone} Zone.`);
+    if (!alerted) {
+      showToast(`${newBin.id} added in ${zone} Zone.`);
+    }
   });
 }
 

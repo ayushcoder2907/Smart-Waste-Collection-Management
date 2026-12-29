@@ -804,6 +804,243 @@ tbody tr:hover {
   display: none !important;
 }
 
+/* 90% Fill Alerts */
+.alert-menu {
+  position: relative;
+}
+
+.icon-bell-btn {
+  position: relative;
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.icon-bell-btn:hover {
+  border-color: var(--critical);
+  background: var(--critical-soft);
+  color: var(--critical);
+}
+
+.icon-bell-btn.has-alerts {
+  border-color: #fca5a5;
+  color: var(--critical);
+}
+
+.alert-badge {
+  position: absolute;
+  top: -5px;
+  right: -5px;
+  min-width: 19px;
+  height: 19px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: var(--critical);
+  color: #fff;
+  font-size: 0.7rem;
+  font-weight: 700;
+  display: grid;
+  place-items: center;
+  border: 2px solid var(--surface);
+  animation: pulseBadge 1.8s infinite;
+}
+
+@keyframes pulseBadge {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.1); }
+}
+
+.alert-popover {
+  position: absolute;
+  top: calc(100% + 10px);
+  right: 0;
+  width: min(350px, calc(100vw - 28px));
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: 0 18px 44px rgba(15, 28, 19, 0.16);
+  z-index: 35;
+  overflow: hidden;
+}
+
+.popover-head {
+  padding: 13px 14px;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+
+.popover-head strong {
+  display: block;
+  font-size: 0.92rem;
+}
+
+.popover-section {
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--bg);
+}
+
+.popover-section:last-child {
+  border-bottom: none;
+}
+
+.popover-label-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.popover-label {
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+  margin-bottom: 8px;
+}
+
+.small-link {
+  font-size: 0.75rem;
+  margin-bottom: 8px;
+}
+
+.alert-list,
+.alert-log-list {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  max-height: 170px;
+  overflow-y: auto;
+}
+
+.alert-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: 9px;
+  background: var(--critical-soft);
+  border: 1px solid #fecaca;
+  font-size: 0.8rem;
+}
+
+.alert-item strong {
+  display: block;
+  color: #991b1b;
+}
+
+.alert-log-item {
+  padding: 7px 9px;
+  border-radius: 8px;
+  background: var(--surface-alt);
+  border: 1px solid var(--border);
+  font-size: 0.78rem;
+}
+
+.alert-empty {
+  font-size: 0.8rem;
+  color: var(--muted);
+  padding: 6px 0;
+}
+
+.alert-banner {
+  margin-bottom: 18px;
+  padding: 14px 16px;
+  border-radius: var(--radius);
+  background: linear-gradient(90deg, #fef2f2 0%, #fff7ed 100%);
+  border: 1px solid #fca5a5;
+  border-left: 5px solid var(--critical);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+  box-shadow: 0 6px 18px rgba(220, 38, 38, 0.09);
+}
+
+.alert-banner-left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex: 1;
+  min-width: 240px;
+}
+
+.alert-pulse {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: var(--critical);
+  color: #fff;
+  font-weight: 800;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  box-shadow: 0 0 0 5px rgba(220, 38, 38, 0.18);
+  animation: pulseBadge 1.8s infinite;
+}
+
+.alert-banner-left strong {
+  color: #991b1b;
+  font-size: 0.94rem;
+}
+
+.alert-banner-text {
+  margin: 2px 0 0;
+  font-size: 0.82rem;
+  color: #7f1d1d;
+}
+
+.alert-banner-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.btn-danger {
+  background: var(--critical);
+  color: #fff;
+}
+
+.btn-danger:hover {
+  background: #b91c1c;
+}
+
+.bin-card.is-alert90 {
+  border-color: #fca5a5;
+  box-shadow: 0 4px 18px rgba(220, 38, 38, 0.11);
+}
+
+.tag-alert90 {
+  background: var(--critical);
+  color: #fff;
+  animation: pulseBadge 1.8s infinite;
+}
+
+.toast.toast-alert {
+  background: #991b1b;
+  border: 1px solid #fecaca;
+}
+
+@keyframes mapRingPulse {
+  0% { r: 12; opacity: 0.7; }
+  100% { r: 24; opacity: 0; }
+}
+
+.map-alert-ring {
+  animation: mapRingPulse 1.6s ease-out infinite;
+}
+
 /* Auth / Login Page */
 .auth-view {
   min-height: 100vh;

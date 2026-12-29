@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>EcoRoute — Smart Waste Collection Management</title>
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2315803d'/%3E%3Cpath d='M9 22l3-7 3 7M17 22h6M16 9v6' stroke='%23fff' stroke-width='2.4' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
-  <link rel="stylesheet" href="styles.css?v=2" />
+  <link rel="stylesheet" href="styles.css?v=3" />
 </head>
 <body>
   <!-- Auth / Login Page -->
@@ -166,6 +166,35 @@
       </nav>
 
       <div class="topbar-actions">
+        <div class="alert-menu">
+          <button id="alertBellBtn" class="icon-bell-btn" type="button" aria-label="90% fill alerts" aria-expanded="false" aria-controls="alertPopover">
+            <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9" />
+              <path d="M10.3 21a1.94 1.94 0 0 0 3.4 0" />
+            </svg>
+            <span id="alertBadge" class="alert-badge hidden">0</span>
+          </button>
+          <div id="alertPopover" class="alert-popover hidden" role="dialog" aria-label="Alert Center">
+            <div class="popover-head">
+              <div>
+                <strong>90%+ Fill Alerts</strong>
+                <span id="popoverSubtitle" class="muted small">0 active</span>
+              </div>
+              <button id="enableNotifyBtn" class="btn btn-outline btn-sm" type="button">Browser Alerts</button>
+            </div>
+            <div class="popover-section">
+              <div class="popover-label">Active Bins (&ge;90%)</div>
+              <div id="activeAlertsList" class="alert-list"></div>
+            </div>
+            <div class="popover-section">
+              <div class="popover-label-row">
+                <span class="popover-label">Recent Alert Log</span>
+                <button id="clearAlertLogBtn" class="link-btn small-link" type="button">Clear</button>
+              </div>
+              <div id="alertLogList" class="alert-log-list"></div>
+            </div>
+          </div>
+        </div>
         <button id="simulateBtn" class="btn btn-outline" type="button" title="Simulate a sensor fill update">
           <span class="live-dot" aria-hidden="true"></span>
           Simulate Ping
@@ -183,6 +212,22 @@
     </header>
 
     <main class="container">
+      <!-- 90% Fill Alert Banner -->
+      <div id="alertBanner" class="alert-banner hidden" role="alert" aria-live="assertive">
+        <div class="alert-banner-left">
+          <span class="alert-pulse" aria-hidden="true">!</span>
+          <div>
+            <strong id="alertBannerTitle">Overflow Alert: Bins at 90%+ capacity</strong>
+            <p id="alertBannerText" class="alert-banner-text"></p>
+          </div>
+        </div>
+        <div class="alert-banner-actions">
+          <button id="bannerViewBtn" class="btn btn-outline btn-sm" type="button">View Alerts</button>
+          <button id="bannerCollectBtn" class="btn btn-danger btn-sm" type="button">Collect All &ge;90%</button>
+          <button id="bannerDismissBtn" class="icon-btn" type="button" aria-label="Dismiss alert banner">&times;</button>
+        </div>
+      </div>
+
       <!-- OVERVIEW TAB -->
       <section id="tab-overview" class="tab-panel active">
         <div class="page-head">
@@ -296,6 +341,7 @@
           </select>
           <div class="filter-pills" role="group" aria-label="Filter by fill status">
             <button class="pill active" data-status="all" type="button">All</button>
+            <button class="pill" data-status="alert90" type="button">90%+ Alert</button>
             <button class="pill" data-status="critical" type="button">Critical</button>
             <button class="pill" data-status="warning" type="button">Warning</button>
             <button class="pill" data-status="normal" type="button">Normal</button>
@@ -483,7 +529,7 @@
   <!-- Toast Notification -->
   <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
 
-  <script src="app.js?v=2"></script>
+  <script src="app.js?v=3"></script>
 </body>
 </html>
 
